@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: swing-desk-site
+    runtime: static
+    region: singapore
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=300

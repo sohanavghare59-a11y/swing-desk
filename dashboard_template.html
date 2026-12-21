@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swing Desk — NSE Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1319; --bg-grad:radial-gradient(1200px 600px at 15% -10%, rgba(217,154,43,.10), transparent 60%),
+                          radial-gradient(900px 500px at 90% 0%, rgba(46,168,122,.08), transparent 55%);
+  --surface:#151d25; --surface-2:#1b242e; --surface-3:#212c37;
+  --border:rgba(255,255,255,.075); --border-strong:rgba(255,255,255,.16);
+  --text:#e7eef5; --text-dim:#8a99a8; --text-faint:#5f6d7b;
+  --amber:#d99a2b; --amber-dim:rgba(217,154,43,.14);
+  --emerald:#2ea87a; --emerald-dim:rgba(46,168,122,.14);
+  --rose:#c8546a; --rose-dim:rgba(200,84,106,.14);
+  --teal:#3f8f9c; --teal-dim:rgba(63,143,156,.14);
+  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f6f3ed; --bg-grad:radial-gradient(1100px 550px at 12% -10%, rgba(217,154,43,.13), transparent 60%),
+                            radial-gradient(900px 500px at 92% 0%, rgba(46,168,122,.09), transparent 55%);
+    --surface:#ffffff; --surface-2:#faf8f3; --surface-3:#f1ede4;
+    --border:rgba(20,30,40,.10); --border-strong:rgba(20,30,40,.20);
+    --text:#131a20; --text-dim:#5d6b76; --text-faint:#8b979f;
+    --amber:#a9720f; --amber-dim:rgba(169,114,15,.11);
+    --emerald:#1c7d59; --emerald-dim:rgba(28,125,89,.11);
+    --rose:#a83a50; --rose-dim:rgba(168,58,80,.10);
+    --teal:#2c6b76; --teal-dim:rgba(44,107,118,.10);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); background-image:var(--bg-grad); background-attachment:fixed;
+  color:var(--text); font-family:var(--font); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; padding-bottom:60px;
+}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.wrap{max-width:1560px; margin:0 auto; padding:0 28px}
+
+/* ---------- header ---------- */
+header{border-bottom:1px solid var(--border); padding:26px 0 0}
+.hdr{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; padding-bottom:20px}
+.brand{display:flex; align-items:center; gap:14px}
+.mark{width:38px;height:38px;border-radius:9px;background:linear-gradient(150deg,var(--amber),#8a5c12);
+  display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:15px;color:#14100a;flex:none}
+h1{font-size:21px; font-weight:600; letter-spacing:-.3px}
+.sub{font-family:var(--mono); font-size:11px; color:var(--text-dim); letter-spacing:.5px; text-transform:uppercase; margin-top:2px}
+.meta{text-align:right; font-family:var(--mono); font-size:11px; color:var(--text-dim); line-height:1.8}
+.meta b{color:var(--text); font-weight:500}
+
+/* ---------- breadth strip ---------- */
+.strip{display:flex; flex-wrap:wrap; gap:0; border-top:1px solid var(--border)}
+.chip{flex:1 1 0; min-width:150px; padding:14px 20px 16px; border-right:1px solid var(--border)}
+.chip:last-child{border-right:none}
+.chip .k{font-family:var(--mono); font-size:10px; letter-spacing:.7px; text-transform:uppercase; color:var(--text-faint)}
+.chip .v{font-family:var(--mono); font-size:17px; font-weight:500; margin-top:3px; letter-spacing:-.3px}
+.chip .d{font-size:11px; color:var(--text-dim); margin-top:1px}
+.up{color:var(--emerald)} .down{color:var(--rose)} .flat{color:var(--text-dim)}
+
+/* ---------- kpi row ---------- */
+.kpis{display:grid; grid-template-columns:1.25fr 1fr 1fr 1.35fr; gap:14px; margin:26px 0 22px}
+.kpi{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; position:relative; overflow:hidden}
+.kpi.hero{background:linear-gradient(160deg,var(--surface-2),var(--surface)); border-color:var(--border-strong)}
+.kpi.hero::after{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--amber)}
+.kpi .lab{font-family:var(--mono); font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--text-faint)}
+.kpi .big{font-family:var(--mono); font-size:34px; font-weight:600; letter-spacing:-1.4px; line-height:1.15; margin-top:6px}
+.kpi .foot{font-size:11.5px; color:var(--text-dim); margin-top:5px}
+.kpi .foot b{color:var(--text); font-weight:500}
+.split{display:flex; gap:16px; margin-top:8px}
+.split div{font-family:var(--mono); font-size:11px; color:var(--text-dim)}
+.split span{display:block; font-size:15px; color:var(--text); margin-top:1px}
+
+/* ---------- controls ---------- */
+.panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin-bottom:16px}
+.panel-grid{display:flex; flex-wrap:wrap; gap:16px 26px; align-items:end}
+.panel-grid .ctl{flex:1 1 150px; min-width:0}
+.panel-grid .ctl.wide{flex:2.4 1 280px}
+.panel-grid .ctl.mid{flex:1.4 1 210px}
+.ctl label{display:block; font-family:var(--mono); font-size:10px; letter-spacing:.7px; text-transform:uppercase; color:var(--text-faint); margin-bottom:7px}
+.ctl .val{font-family:var(--mono); font-size:12px; color:var(--amber); float:right; letter-spacing:0}
+input[type=number],select,input[type=search]{
+  width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+  font-family:var(--mono); font-size:13px; padding:8px 10px; border-radius:7px; outline:none;
+}
+input:focus,select:focus{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber-dim)}
+input[type=range]{width:100%; -webkit-appearance:none; appearance:none; background:transparent; height:18px; cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px; background:var(--surface-3); border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:13px; height:13px; margin-top:-5px;
+  border-radius:50%; background:var(--amber); border:2px solid var(--surface); box-shadow:0 0 0 1px var(--amber)}
+input[type=range]::-moz-range-track{height:3px; background:var(--surface-3); border-radius:2px}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--amber);border:2px solid var(--surface)}
+.chips{display:flex; gap:7px; flex-wrap:wrap}
+.tog{font-family:var(--mono); font-size:11px; letter-spacing:.3px; padding:7px 12px; border-radius:20px;
+  border:1px solid var(--border-strong); background:transparent; color:var(--text-dim); cursor:pointer; transition:.15s; user-select:none}
+.tog:hover{border-color:var(--amber); color:var(--text)}
+.tog.on{background:var(--amber-dim); border-color:var(--amber); color:var(--amber)}
+.tog.on[data-s="Breakout"]{background:var(--amber-dim); border-color:var(--amber); color:var(--amber)}
+.tog.on[data-s="Pullback"]{background:var(--emerald-dim); border-color:var(--emerald); color:var(--emerald)}
+.tog.on[data-s="Momentum"]{background:var(--teal-dim); border-color:var(--teal); color:var(--teal)}
+
+/* ---------- table ---------- */
+.tbl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden}
+.tbl-scroll{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:1180px}
+thead th{
+  position:sticky; top:0; z-index:2; background:var(--surface-2); text-align:left;
+  font-family:var(--mono); font-size:10px; letter-spacing:.7px; text-transform:uppercase;
+  color:var(--text-faint); font-weight:500; padding:11px 12px; border-bottom:1px solid var(--border-strong);
+  white-space:nowrap; cursor:pointer; user-select:none;
+}
+thead th:hover{color:var(--text)}
+thead th.r{text-align:right}
+thead th .ar{opacity:.45; font-size:9px; margin-left:3px}
+tbody tr{border-bottom:1px solid var(--border); transition:background .12s}
+tbody tr.row:hover{background:var(--surface-2); cursor:pointer}
+tbody tr.row.open{background:var(--surface-2)}
+td{padding:10px 12px; vertical-align:middle}
+td.r{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums}
+.sym{font-family:var(--mono); font-weight:600; font-size:12.5px; letter-spacing:-.2px; display:flex; align-items:center; gap:7px}
+.sym .caret{color:var(--text-faint); font-size:9px; transition:transform .18s}
+tr.open .caret{transform:rotate(90deg); color:var(--amber)}
+.nm{font-size:10.5px; color:var(--text-faint); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tag{font-family:var(--mono); font-size:10px; letter-spacing:.3px; padding:3px 7px; border-radius:4px; white-space:nowrap; display:inline-block}
+.tag.Breakout{background:var(--amber-dim); color:var(--amber); border:1px solid rgba(217,154,43,.3)}
+.tag.Pullback{background:var(--emerald-dim); color:var(--emerald); border:1px solid rgba(46,168,122,.3)}
+.tag.Momentum{background:var(--teal-dim); color:var(--teal); border:1px solid rgba(63,143,156,.3)}
+.stop{color:var(--rose)} .tgt{color:var(--emerald)}
+.scorebar{display:flex; align-items:center; gap:8px; justify-content:flex-end}
+.sb{width:44px; height:4px; background:var(--surface-3); border-radius:2px; overflow:hidden; flex:none}
+.sb i{display:block; height:100%; background:var(--amber); border-radius:2px}
+.sb.hi i{background:var(--emerald)}
+.spark{display:block}
+
+/* ---------- detail row ---------- */
+tr.detail>td{padding:0; background:var(--surface-2); border-bottom:1px solid var(--border-strong)}
+.dbox{padding:20px 22px; display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:26px}
+.dbox h4{font-family:var(--mono); font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--text-faint); margin-bottom:10px; font-weight:500}
+.why li{list-style:none; font-size:12.5px; color:var(--text); padding-left:14px; position:relative; margin-bottom:6px; line-height:1.45}
+.why li::before{content:''; position:absolute; left:0; top:7px; width:5px; height:5px; border-radius:50%; background:var(--amber)}
+.ind{display:grid; grid-template-columns:1fr 1fr; gap:6px 18px}
+.ind div{display:flex; justify-content:space-between; font-size:11.5px; padding:3px 0; border-bottom:1px dotted var(--border)}
+.ind span:first-child{color:var(--text-dim)}
+.ind span:last-child{font-family:var(--mono); color:var(--text)}
+.brk{margin-bottom:7px}
+.brk .t{display:flex; justify-content:space-between; font-family:var(--mono); font-size:10.5px; color:var(--text-dim); margin-bottom:3px}
+.brk .bar{height:4px; background:var(--surface-3); border-radius:2px; overflow:hidden}
+.brk .bar i{display:block; height:100%; background:var(--teal); border-radius:2px}
+.plan{font-family:var(--mono); font-size:11.5px; line-height:1.9; color:var(--text-dim)}
+.plan b{color:var(--text); font-weight:500}
+
+/* ---------- sectors ---------- */
+.sect{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:9px 26px; margin-top:6px}
+.srow{display:flex; align-items:center; gap:10px; font-size:11.5px}
+.srow .n{width:150px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none}
+.srow .b{flex:1; height:5px; background:var(--surface-3); border-radius:3px; overflow:hidden}
+.srow .b i{display:block; height:100%; background:var(--amber); border-radius:3px}
+.srow .c{font-family:var(--mono); color:var(--text); width:20px; text-align:right; flex:none}
+
+/* ---------- misc ---------- */
+.sect-title{display:flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); margin:34px 0 14px}
+.sect-title::before{content:''; width:6px; height:6px; border-radius:50%; background:var(--amber); flex:none}
+.sect-title .cnt{color:var(--text-faint); letter-spacing:0; text-transform:none}
+.empty{padding:56px 20px; text-align:center; color:var(--text-dim); font-size:13px}
+.empty b{display:block; color:var(--text); font-size:15px; margin-bottom:6px}
+.note{display:flex; gap:12px; align-items:flex-start; background:var(--amber-dim); border:1px solid rgba(217,154,43,.25);
+  border-radius:8px; padding:12px 16px; font-size:12px; color:var(--text); margin-top:14px; line-height:1.55}
+.note .ico{font-family:var(--mono); font-size:11px; color:var(--amber); border:1px solid var(--amber); border-radius:50%;
+  width:17px; height:17px; display:grid; place-items:center; flex:none; margin-top:1px}
+.method{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px}
+.mcard{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px}
+.mcard h3{font-size:13px; font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:8px}
+.mcard p{font-size:12px; color:var(--text-dim); line-height:1.6}
+.mcard code{font-family:var(--mono); font-size:11px; background:var(--surface-3); padding:1px 5px; border-radius:3px; color:var(--text)}
+.foot-note{margin-top:26px; padding-top:18px; border-top:1px solid var(--border); font-size:11px; color:var(--text-faint); line-height:1.7}
+.btn{font-family:var(--mono); font-size:11px; padding:8px 14px; border-radius:7px; border:1px solid var(--border-strong);
+  background:var(--surface-2); color:var(--text); cursor:pointer; transition:.15s}
+.btn:hover{border-color:var(--amber); color:var(--amber)}
+.sticky{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter:blur(10px); padding:12px 0; margin:0 0 16px; border-bottom:1px solid var(--border)}
+.sticky .panel{margin-bottom:0}
+@media (max-width:1100px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .dbox{grid-template-columns:1fr; gap:18px}
+  .wrap{padding:0 16px}
+}
+@media (max-width:640px){ .kpis{grid-template-columns:1fr} .chip{min-width:50%; flex:1 1 45%} }
+@media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hdr">
+      <div class="brand">
+        <div class="mark">SD</div>
+        <div>
+          <h1>Swing Desk</h1>
+          <div class="sub" id="sub">NSE swing scanner</div>
+        </div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+  <div class="strip wrap" id="strip" style="border-top:1px solid var(--border)"></div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="sticky">
+    <div class="panel">
+      <div class="panel-grid">
+        <div class="ctl wide">
+          <label>Setups</label>
+          <div class="chips" id="setupChips"></div>
+        </div>
+        <div class="ctl mid">
+          <label>Holding window <span class="val" id="holdVal">3–15 days</span></label>
+          <input type="range" id="holdMin" min="2" max="20" value="3">
+          <input type="range" id="holdMax" min="2" max="20" value="15">
+        </div>
+        <div class="ctl mid">
+          <label>Min score <span class="val" id="scoreVal">0</span></label>
+          <input type="range" id="minScore" min="0" max="100" step="5" value="0">
+        </div>
+        <div class="ctl">
+          <label>Capital (₹)</label>
+          <input type="number" id="capital" value="500000" min="10000" step="10000">
+        </div>
+        <div class="ctl">
+          <label>Risk / trade (%)</label>
+          <input type="number" id="risk" value="1" min="0.1" max="5" step="0.1">
+        </div>
+        <div class="ctl">
+          <label>Max positions</label>
+          <input type="number" id="maxpos" value="5" min="1" max="30" step="1">
+        </div>
+        <div class="ctl mid">
+          <label>Sector</label>
+          <select id="sector"></select>
+        </div>
+        <div class="ctl">
+          <label>Search symbol</label>
+          <input type="search" id="q" placeholder="e.g. SUNPHARMA">
+        </div>
+        <div class="ctl" style="flex:0 0 auto">
+          <label>&nbsp;</label>
+          <button class="btn" id="csv">Download CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-k="symbol">Symbol</th>
+            <th data-k="setup">Setup</th>
+            <th class="r" data-k="close">Entry</th>
+            <th class="r" data-k="stop">Stop</th>
+            <th class="r" data-k="target">Target</th>
+            <th class="r" data-k="rr">R:R</th>
+            <th class="r" data-k="risk_pct">Risk</th>
+            <th class="r" data-k="exp_hold">Hold</th>
+            <th class="r" data-k="qty">Qty</th>
+            <th class="r" data-k="value">Deploy</th>
+            <th class="r" data-k="score">Score</th>
+            <th>60-day trend</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="emptyState" class="empty" style="display:none"></div>
+  </div>
+
+  <div class="sect-title">Signals by sector <span class="cnt" id="sectCnt"></span></div>
+  <div class="panel"><div class="sect" id="sectors"></div></div>
+
+  <div class="sect-title">How a signal is built</div>
+  <div class="method">
+    <div class="mcard">
+      <h3><span class="tag Breakout">Breakout</span></h3>
+      <p>Close above the highest high of the prior 20 sessions, inside a base no wider than 20%, on at least 1.4× average volume, above the 50-DMA and within 15% of the 52-week high.</p>
+    </div>
+    <div class="mcard">
+      <h3><span class="tag Pullback">Pullback</span></h3>
+      <p>Uptrend intact (price above the 200-DMA, 20-DMA above the 50-DMA) that pulled back into the 20 or 50-DMA in the last 5 sessions and closed higher, with RSI 33–62 — buying the dip, not the breakdown.</p>
+    </div>
+    <div class="mcard">
+      <h3><span class="tag Momentum">Momentum</span></h3>
+      <p>RSI reclaimed 45 or the MACD histogram flipped positive in the last 3 sessions, after a 1.5–14% dip from the 52-week high, with price still above the 50 and 200-DMA.</p>
+    </div>
+    <div class="mcard">
+      <h3>Stops, targets, size</h3>
+      <p>Stop sits at <code>2 × ATR(14)</code> below entry, pulled tighter to the 10-day swing low when that is nearer; anything wider than 9% is dropped. Target is 2.2–2.6× the risk. Quantity = <code>risk ₹ ÷ (entry − stop)</code>, capped at 25% of capital per trade.</p>
+    </div>
+    <div class="mcard">
+      <h3>Score (0–100)</h3>
+      <p>Trend 25 (DMA stack + ADX) · Momentum 20 (RSI zone, MACD, 5-day return, position in range) · Volume 20 · Risk-reward 20 · Proximity to 52-week high 15.</p>
+    </div>
+    <div class="mcard">
+      <h3>Filters applied</h3>
+      <p>Price ≥ ₹20 · 20-day average turnover ≥ ₹5 crore · at least 130 sessions of history. Signals are computed on the last completed session only.</p>
+    </div>
+  </div>
+
+  <div class="foot-note">
+    <b style="color:var(--text-dim)">Educational tool, not investment advice.</b>
+    Signals are mechanical price-and-volume screens on end-of-day data from Yahoo Finance; they carry no view on fundamentals, news, results dates or corporate actions, and Yahoo's NSE data can occasionally be delayed or adjusted. Verify every level on your broker terminal before acting. Position sizes assume a fixed 1–2% risk per trade and no slippage, brokerage or STT. Refresh by re-running <span class="num">swing_scan.py</span> after the 3:30 pm close.
+  </div>
+</div>
+
+<script>
+const D = __PAYLOAD__;
+const ALL = D.signals;
+
+const state = {
+  setups: new Set(['Breakout','Pullback','Momentum']),
+  holdMin: 3, holdMax: 15, minScore: 0, sector: 'all', q: '',
+  sort: 'score', dir: -1, capital: 500000, riskPct: 1, maxPos: 5, open: null
+};
+
+const fmt = n => (n==null||isNaN(n)) ? '—' : n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const inr = n => (n==null||isNaN(n)) ? '—' : '₹' + Math.round(n).toLocaleString('en-IN');
+const cr  = n => (n==null||isNaN(n)) ? '—' : '₹' + (n/1).toFixed(1) + ' cr';
+
+/* ---------- header ---------- */
+const C = D.context;
+document.getElementById('sub').textContent = D.universe + ' · ' + D.scanned + ' stocks · daily';
+document.getElementById('meta').innerHTML =
+  'Last session <b>' + (C.asof || '—') + '</b><br>Scan run <b>' + D.generated + '</b>';
+
+const stripItems = [
+  {k:'Nifty 50', v:fmt(C.nifty), d:(C.nifty_1d>=0?'+':'')+C.nifty_1d+'% today · '+(C.nifty_1w>=0?'+':'')+C.nifty_1w+'% this week',
+   cls:(C.nifty_1d>=0?'up':'down')},
+  {k:'Above 50-DMA', v:C.breadth50+'%', d:'of scanned universe', cls:C.breadth50>=50?'up':'down'},
+  {k:'Above 200-DMA', v:C.breadth200+'%', d:'of scanned universe', cls:C.breadth200>=50?'up':'down'},
+  {k:'Advancing', v:C.advancing, d:C.declining+' declining today', cls:C.advancing>C.declining?'up':'down'},
+  {k:'Signals found', v:ALL.length, d:'across '+D.scanned+' stocks', cls:''}
+];
+document.getElementById('strip').innerHTML = stripItems.map(i =>
+  `<div class="chip"><div class="k">${i.k}</div><div class="v ${i.cls}">${i.v}</div><div class="d">${i.d}</div></div>`
+).join('');
+
+/* ---------- sizing ---------- */
+function size(sig){
+  const riskAmt = state.capital * state.riskPct / 100;
+  const perShare = sig.entry - sig.stop;
+  let qty = perShare > 0 ? Math.floor(riskAmt / perShare) : 0;
+  const capQty = Math.floor(state.capital * 0.25 / sig.entry);
+  const capped = qty > capQty;
+  qty = Math.max(0, Math.min(qty, capQty));
+  return {qty, value: qty*sig.entry, risk: qty*perShare, capped};
+}
+
+/* ---------- filter + sort ---------- */
+function filtered(){
+  let rows = ALL.filter(s => {
+    if (!s.setups.some(x => state.setups.has(x))) return false;
+    if (s.score < state.minScore) return false;
+    if (s.exp_hold < state.holdMin || s.exp_hold > state.holdMax) return false;
+    if (state.sector !== 'all' && s.sector !== state.sector) return false;
+    if (state.q && !(s.symbol.toLowerCase().includes(state.q) || s.name.toLowerCase().includes(state.q))) return false;
+    return true;
+  });
+  const k = state.sort;
+  rows.sort((a,b) => {
+    if (k === 'symbol' || k === 'setup') return state.dir * String(a[k]).localeCompare(String(b[k]));
+    if (k === 'qty' || k === 'value') return state.dir * (size(a)[k] - size(b)[k]);
+    return state.dir * (a[k] - b[k]);
+  });
+  return rows;
+}
+
+/* ---------- sparkline ---------- */
+function spark(arr, w=92, h=26){
+  if (!arr || arr.length < 2) return '';
+  const min = Math.min(...arr), max = Math.max(...arr), rng = (max-min)||1;
+  const pts = arr.map((v,i) => [i/(arr.length-1)*w, h-2-((v-min)/rng)*(h-4)]);
+  const up = arr[arr.length-1] >= arr[0];
+  const col = up ? 'var(--emerald)' : 'var(--rose)';
+  const d = pts.map((p,i) => (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area = d + ` L${w} ${h} L0 ${h} Z`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <path d="${area}" fill="${col}" opacity=".10"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="1.9" fill="${col}"/>
+  </svg>`;
+}
+
+/* ---------- render table ---------- */
+function render(){
+  const rows = filtered();
+  const tb = document.getElementById('tbody');
+  const es = document.getElementById('emptyState');
+
+  // KPIs
+  const n = rows.length;
+  const avgScore = n ? Math.round(rows.reduce((a,s)=>a+s.score,0)/n) : 0;
+  const avgRR = n ? (rows.reduce((a,s)=>a+s.rr,0)/n).toFixed(1) : '—';
+  const sized = rows.map(s => ({s, z:size(s)}));
+  // the practical book: top-ranked signals up to the position limit, each capped at 25% of capital
+  const book = sized.slice(0, state.maxPos).reduce((acc, x) => {
+    if (acc.value + x.z.value <= state.capital) { acc.value += x.z.value; acc.risk += x.z.risk; acc.n++; }
+    return acc;
+  }, {value:0, risk:0, n:0});
+  const pctCap = state.capital ? Math.round(book.value/state.capital*100) : 0;
+  const cnt = t => ALL.filter(s => s.setups.includes(t)).length;
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi hero">
+      <div class="lab">Signals in view</div>
+      <div class="big">${n}</div>
+      <div class="split">
+        <div>Breakout<span>${cnt('Breakout')}</span></div>
+        <div>Pullback<span>${cnt('Pullback')}</span></div>
+        <div>Momentum<span>${cnt('Momentum')}</span></div>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Average score</div>
+      <div class="big">${avgScore}</div>
+      <div class="foot">best <b>${n?Math.max(...rows.map(s=>s.score)):0}</b> · weakest <b>${n?Math.min(...rows.map(s=>s.score)):0}</b></div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Average R:R</div>
+      <div class="big">${avgRR}<span style="font-size:16px">:1</span></div>
+      <div class="foot">target ÷ risk on entry</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Fundable book · top ${state.maxPos}</div>
+      <div class="big">${inr(book.value)}</div>
+      <div class="foot"><b>${book.n}</b> of ${Math.min(state.maxPos, n)} fit in capital (${pctCap}%) · risk <b>${inr(book.risk)}</b> = ${(state.capital?book.risk/state.capital*100:0).toFixed(1)}% of book</div>
+    </div>`;
+
+  // rows
+  if (!n){
+    tb.innerHTML = '';
+    es.style.display = 'block';
+    es.innerHTML = '<b>No signals match these filters</b>Loosen the holding window, lower the minimum score, or switch a setup back on.';
+  } else {
+    es.style.display = 'none';
+    tb.innerHTML = sized.map(({s,z}) => {
+      const sc = s.score >= 75 ? 'hi' : '';
+      const detail = state.open === s.symbol ? detailRow(s, z) : '';
+      return `<tr class="row ${state.open===s.symbol?'open':''}" data-sym="${s.symbol}">
+        <td><div class="sym"><span class="caret">▶</span>${s.symbol}</div><div class="nm">${s.name}</div></td>
+        <td>${s.setups.map(x=>`<span class="tag ${x}">${x}</span>`).join(' ')}</td>
+        <td class="r">${fmt(s.entry)}</td>
+        <td class="r stop">${fmt(s.stop)}</td>
+        <td class="r tgt">${fmt(s.target)}</td>
+        <td class="r">${s.rr.toFixed(1)}</td>
+        <td class="r">${s.risk_pct.toFixed(1)}%</td>
+        <td class="r">${s.exp_hold.toFixed(0)}d</td>
+        <td class="r">${z.qty || '—'}</td>
+        <td class="r">${z.qty ? inr(z.value) : '—'}</td>
+        <td class="r"><div class="scorebar"><div class="sb ${sc}"><i style="width:${s.score}%"></i></div>${s.score}</div></td>
+        <td>${spark(s.spark)}</td>
+      </tr>${detail}`;
+    }).join('');
+  }
+
+  // sectors
+  const byS = {};
+  rows.forEach(s => byS[s.sector] = (byS[s.sector]||0)+1);
+  const secArr = Object.entries(byS).sort((a,b)=>b[1]-a[1]);
+  const mx = secArr.length ? secArr[0][1] : 1;
+  document.getElementById('sectCnt').textContent = '· ' + secArr.length + ' sectors';
+  document.getElementById('sectors').innerHTML = secArr.length
+    ? secArr.map(([k,v]) => `<div class="srow"><div class="n">${k}</div><div class="b"><i style="width:${v/mx*100}%"></i></div><div class="c">${v}</div></div>`).join('')
+    : '<div style="color:var(--text-faint);font-size:12px">No signals in view.</div>';
+}
+
+function detailRow(s, z){
+  const parts = [['Trend',s.score_parts.trend,25],['Momentum',s.score_parts.momentum,20],
+                 ['Volume',s.score_parts.volume,20],['Risk-reward',s.score_parts.risk_reward,20],
+                 ['Near 52w high',s.score_parts.near_high,15]];
+  return `<tr class="detail"><td colspan="12"><div class="dbox">
+    <div>
+      <h4>Why it fired</h4>
+      <ul class="why">${s.why.map(w=>`<li>${w}</li>`).join('')}</ul>
+      <h4 style="margin-top:14px">The trade</h4>
+      <div class="plan">
+        Buy <b>${fmt(s.entry)}</b> · Stop <b class="stop">${fmt(s.stop)}</b> (−${s.risk_pct.toFixed(1)}%) · Target <b class="tgt">${fmt(s.target)}</b><br>
+        ${z.qty ? `<b>${z.qty}</b> shares · ${inr(z.value)} deployed · risking ${inr(z.risk)}` : '<b>No size</b> — risk per trade too small for one share'}
+        ${z.capped ? '<br><span style="color:var(--amber)">capped at 25% of capital</span>' : ''}<br>
+        Expected hold ≈ <b>${s.exp_hold.toFixed(0)} sessions</b> · R:R <b>${s.rr.toFixed(1)}:1</b>
+      </div>
+    </div>
+    <div>
+      <h4>Indicators</h4>
+      <div class="ind">
+        <div><span>RSI(14)</span><span>${s.rsi}</span></div>
+        <div><span>ADX(14)</span><span>${s.adx}</span></div>
+        <div><span>Volume vs 20d</span><span>${s.vol_ratio}×</span></div>
+        <div><span>Turnover</span><span>${cr(s.turnover_cr)}</span></div>
+        <div><span>From 52w high</span><span>${s.from_high}%</span></div>
+        <div><span>ATR %</span><span>${s.atr_pct}%</span></div>
+        <div><span>5-day return</span><span>${s.ret5>0?'+':''}${s.ret5}%</span></div>
+        <div><span>20-day return</span><span>${s.ret20>0?'+':''}${s.ret20}%</span></div>
+        <div><span>20-DMA</span><span>${fmt(s.sma20)}</span></div>
+        <div><span>50-DMA</span><span>${fmt(s.sma50)}</span></div>
+        <div><span>200-DMA</span><span>${fmt(s.sma200)}</span></div>
+        <div><span>Sector</span><span style="font-size:10px">${s.sector.slice(0,22)}</span></div>
+      </div>
+    </div>
+    <div>
+      <h4>Score breakdown · ${s.score}/100</h4>
+      ${parts.map(([n,v,m])=>`<div class="brk"><div class="t"><span>${n}</span><span>${v}/${m}</span></div>
+        <div class="bar"><i style="width:${v/m*100}%"></i></div></div>`).join('')}
+    </div>
+  </div></td></tr>`;
+}
+
+/* ---------- wiring ---------- */
+const chipBox = document.getElementById('setupChips');
+['Breakout','Pullback','Momentum'].forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'tog on'; b.dataset.s = t; b.textContent = t;
+  b.onclick = () => {
+    if (state.setups.has(t)) { state.setups.delete(t); b.classList.remove('on'); }
+    else { state.setups.add(t); b.classList.add('on'); }
+    render();
+  };
+  chipBox.appendChild(b);
+});
+
+const sectors = [...new Set(ALL.map(s => s.sector))].sort();
+document.getElementById('sector').innerHTML = '<option value="all">All sectors</option>' +
+  sectors.map(s => `<option value="${s}">${s}</option>`).join('');
+
+document.getElementById('sector').onchange = e => { state.sector = e.target.value; render(); };
+document.getElementById('q').oninput = e => { state.q = e.target.value.trim().toLowerCase(); render(); };
+document.getElementById('minScore').oninput = e => {
+  state.minScore = +e.target.value;
+  document.getElementById('scoreVal').textContent = state.minScore;
+  render();
+};
+function holdUI(){
+  let a = +document.getElementById('holdMin').value, b = +document.getElementById('holdMax').value;
+  if (a > b) { [a,b] = [b,a]; }
+  state.holdMin = a; state.holdMax = b;
+  document.getElementById('holdVal').textContent = a + '–' + b + ' days';
+  render();
+}
+document.getElementById('holdMin').oninput = holdUI;
+document.getElementById('holdMax').oninput = holdUI;
+document.getElementById('capital').oninput = e => { state.capital = Math.max(1000, +e.target.value || 0); render(); };
+document.getElementById('maxpos').oninput = e => { state.maxPos = Math.max(1, Math.min(30, +e.target.value || 1)); render(); };
+document.getElementById('risk').oninput = e => { state.riskPct = Math.min(5, Math.max(0.1, +e.target.value || 0.1)); render(); };
+
+document.querySelectorAll('thead th[data-k]').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k==='symbol'||k==='setup') ? 1 : -1; }
+    document.querySelectorAll('thead th').forEach(x => { const a = x.querySelector('.ar'); if (a) a.remove(); });
+    const ar = document.createElement('span'); ar.className='ar'; ar.textContent = state.dir<0?'▼':'▲';
+    th.appendChild(ar);
+    render();
+  };
+});
+
+document.getElementById('tbody').addEventListener('click', e => {
+  const tr = e.target.closest('tr.row');
+  if (!tr) return;
+  const sym = tr.dataset.sym;
+  state.open = state.open === sym ? null : sym;
+  render();
+});
+
+document.getElementById('csv').onclick = () => {
+  const rows = filtered();
+  const head = ['Symbol','Name','Sector','Setup','Entry','Stop','Target','R:R','Risk%','ExpectedHold','Qty','Deploy','RiskRs','Score','RSI','ADX','VolRatio','From52wHigh','Why'];
+  const lines = [head.join(',')];
+  rows.forEach(s => {
+    const z = size(s);
+    const cells = [s.symbol, `"${s.name.replace(/"/g,'')}"`, `"${s.sector}"`, `"${s.setup}"`,
+      s.entry, s.stop, s.target, s.rr, s.risk_pct, s.exp_hold, z.qty, Math.round(z.value),
+      Math.round(z.risk), s.score, s.rsi, s.adx, s.vol_ratio, s.from_high, `"${s.why.join('; ').replace(/"/g,'')}"`];
+    lines.push(cells.join(','));
+  });
+  const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'swing_signals_' + (D.context.asof || 'scan') + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+render();
+</script>
+</body>
+</html>
