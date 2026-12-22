@@ -109,7 +109,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 /* ---------- table ---------- */
 .tbl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden}
 .tbl-scroll{overflow-x:auto}
-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:1180px}
+table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:1270px}
 thead th{
   position:sticky; top:0; z-index:2; background:var(--surface-2); text-align:left;
   font-family:var(--mono); font-size:10px; letter-spacing:.7px; text-transform:uppercase;
@@ -267,6 +267,7 @@ tr.detail>td{padding:0; background:var(--surface-2); border-bottom:1px solid var
             <th data-k="symbol">Symbol</th>
             <th data-k="setup">Setup</th>
             <th class="r" data-k="close">Entry</th>
+            <th class="r" data-k="price">Price now</th>
             <th class="r" data-k="stop">Stop</th>
             <th class="r" data-k="target">Target</th>
             <th class="r" data-k="rr">R:R</th>
@@ -310,6 +311,10 @@ tr.detail>td{padding:0; background:var(--surface-2); border-bottom:1px solid var
       <p>Trend 25 (DMA stack + ADX) · Momentum 20 (RSI zone, MACD, 5-day return, position in range) · Volume 20 · Risk-reward 20 · Proximity to 52-week high 15.</p>
     </div>
     <div class="mcard">
+      <h3>Price now</h3>
+      <p>The latest traded price at the moment the scan ran, with that session's change. <b>Live</b> means the market was open and the price is intraday (Yahoo NSE quotes run ~15 min delayed); otherwise it is the closing price. <code>vs entry</code> tells you how far the stock has already moved from the signal's entry — a large positive number means you are chasing.</p>
+    </div>
+    <div class="mcard">
       <h3>Filters applied</h3>
       <p>Price ≥ ₹20 · 20-day average turnover ≥ ₹5 crore · at least 130 sessions of history. Signals are computed on the last completed session only.</p>
     </div>
@@ -338,8 +343,12 @@ const cr  = n => (n==null||isNaN(n)) ? '—' : '₹' + (n/1).toFixed(1) + ' cr';
 /* ---------- header ---------- */
 const C = D.context;
 document.getElementById('sub').textContent = D.universe + ' · ' + D.scanned + ' stocks · daily';
+const P = D.prices || {};
 document.getElementById('meta').innerHTML =
-  'Last session <b>' + (C.asof || '—') + '</b><br>Scan run <b>' + D.generated + '</b>';
+  'Last session <b>' + (C.asof || '—') + '</b><br>' +
+  (P.live ? 'Prices <b style="color:var(--emerald)">live ' + (P.stamp || '') + '</b>'
+          : 'Prices <b>close, ' + (P.asof || C.asof || '—') + '</b>') +
+  '<br>Scan run <b>' + D.generated + '</b>';
 
 const stripItems = [
   {k:'Nifty 50', v:fmt(C.nifty), d:(C.nifty_1d>=0?'+':'')+C.nifty_1d+'% today · '+(C.nifty_1w>=0?'+':'')+C.nifty_1w+'% this week',
@@ -458,6 +467,8 @@ function render(){
         <td><div class="sym"><span class="caret">▶</span>${s.symbol}</div><div class="nm">${s.name}</div></td>
         <td>${s.setups.map(x=>`<span class="tag ${x}">${x}</span>`).join(' ')}</td>
         <td class="r">${fmt(s.entry)}</td>
+        <td class="r"><span style="color:${s.price_live?'var(--text)':'var(--text-dim)'}">${fmt(s.price)}</span>
+          <div style="font-size:10px;margin-top:1px;color:${s.chg_pct>0?'var(--emerald)':(s.chg_pct<0?'var(--rose)':'var(--text-faint)')}">${s.chg_pct>0?'+':''}${s.chg_pct}%</div></td>
         <td class="r stop">${fmt(s.stop)}</td>
         <td class="r tgt">${fmt(s.target)}</td>
         <td class="r">${s.rr.toFixed(1)}</td>
@@ -486,13 +497,14 @@ function detailRow(s, z){
   const parts = [['Trend',s.score_parts.trend,25],['Momentum',s.score_parts.momentum,20],
                  ['Volume',s.score_parts.volume,20],['Risk-reward',s.score_parts.risk_reward,20],
                  ['Near 52w high',s.score_parts.near_high,15]];
-  return `<tr class="detail"><td colspan="12"><div class="dbox">
+  return `<tr class="detail"><td colspan="13"><div class="dbox">
     <div>
       <h4>Why it fired</h4>
       <ul class="why">${s.why.map(w=>`<li>${w}</li>`).join('')}</ul>
       <h4 style="margin-top:14px">The trade</h4>
       <div class="plan">
         Buy <b>${fmt(s.entry)}</b> · Stop <b class="stop">${fmt(s.stop)}</b> (−${s.risk_pct.toFixed(1)}%) · Target <b class="tgt">${fmt(s.target)}</b><br>
+        Now <b>${fmt(s.price)}</b> <span style="color:${s.vs_entry>0?'var(--rose)':(s.vs_entry<0?'var(--emerald)':'var(--text-dim)')}">(${s.vs_entry>0?'+':''}${s.vs_entry}% vs entry)</span><br>
         ${z.qty ? `<b>${z.qty}</b> shares · ${inr(z.value)} deployed · risking ${inr(z.risk)}` : '<b>No size</b> — risk per trade too small for one share'}
         ${z.capped ? '<br><span style="color:var(--amber)">capped at 25% of capital</span>' : ''}<br>
         Expected hold ≈ <b>${s.exp_hold.toFixed(0)} sessions</b> · R:R <b>${s.rr.toFixed(1)}:1</b>
@@ -509,6 +521,8 @@ function detailRow(s, z){
         <div><span>ATR %</span><span>${s.atr_pct}%</span></div>
         <div><span>5-day return</span><span>${s.ret5>0?'+':''}${s.ret5}%</span></div>
         <div><span>20-day return</span><span>${s.ret20>0?'+':''}${s.ret20}%</span></div>
+        <div><span>Price now</span><span>${fmt(s.price)}</span></div>
+        <div><span>Day change</span><span>${s.chg_pct>0?'+':''}${s.chg_pct}%</span></div>
         <div><span>20-DMA</span><span>${fmt(s.sma20)}</span></div>
         <div><span>50-DMA</span><span>${fmt(s.sma50)}</span></div>
         <div><span>200-DMA</span><span>${fmt(s.sma200)}</span></div>
@@ -581,12 +595,13 @@ document.getElementById('tbody').addEventListener('click', e => {
 
 document.getElementById('csv').onclick = () => {
   const rows = filtered();
-  const head = ['Symbol','Name','Sector','Setup','Entry','Stop','Target','R:R','Risk%','ExpectedHold','Qty','Deploy','RiskRs','Score','RSI','ADX','VolRatio','From52wHigh','Why'];
+  const head = ['Symbol','Name','Sector','Setup','Entry','PriceNow','DayChg%','VsEntry%','PriceLive','Stop','Target','R:R','Risk%','ExpectedHold','Qty','Deploy','RiskRs','Score','RSI','ADX','VolRatio','From52wHigh','Why'];
   const lines = [head.join(',')];
   rows.forEach(s => {
     const z = size(s);
     const cells = [s.symbol, `"${s.name.replace(/"/g,'')}"`, `"${s.sector}"`, `"${s.setup}"`,
-      s.entry, s.stop, s.target, s.rr, s.risk_pct, s.exp_hold, z.qty, Math.round(z.value),
+      s.entry, s.price, s.chg_pct, s.vs_entry, s.price_live ? 'live' : 'close',
+      s.stop, s.target, s.rr, s.risk_pct, s.exp_hold, z.qty, Math.round(z.value),
       Math.round(z.risk), s.score, s.rsi, s.adx, s.vol_ratio, s.from_high, `"${s.why.join('; ').replace(/"/g,'')}"`];
     lines.push(cells.join(','));
   });
