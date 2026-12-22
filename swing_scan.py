@@ -35,6 +35,13 @@ UNIVERSE_FILES = {
 }
 UNIVERSE_URL = "https://archives.nseindia.com/content/indices/{f}"
 
+def is_live_session(now=None):
+    """True while the NSE cash session is running (Mon-Fri, 09:15-15:35 IST)."""
+    now = now or datetime.now(IST)
+    hm = (now.hour, now.minute)
+    return now.weekday() < 5 and (9, 15) <= hm < (15, 35)
+
+
 MIN_TURNOVER_CR = 5.0      # 20-day average traded value in crore rupees
 MIN_HISTORY = 130          # bars needed before we trust the indicators
 CHUNK = 100
@@ -308,6 +315,8 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "swing_dashboard.html"))
     ap.add_argument("--min-score", type=int, default=0, help="drop signals below this score")
     ap.add_argument("--period", default="2y", help="Yahoo history to pull, e.g. 1y or 2y")
+    ap.add_argument("--include-live", action="store_true",
+                    help="keep the in-progress candle during market hours")
     args = ap.parse_args()
 
     import yfinance as yf
@@ -331,6 +340,10 @@ def main():
             try:
                 sub = raw[t].copy() if isinstance(raw.columns, pd.MultiIndex) else raw.copy()
                 sub = sub.dropna(subset=["Close"])
+                # a live session gives a half-formed candle: score the last closed one
+                if (not args.include_live and is_live_session()
+                        and len(sub) and sub.index[-1].date() == datetime.now(IST).date()):
+                    sub = sub.iloc[:-1]
                 if len(sub) >= MIN_HISTORY:
                     frames[t] = enrich(sub)
                 else:
@@ -339,6 +352,8 @@ def main():
                 failed.append(t)
         print(f"  fetched {min(i+CHUNK, len(tickers))}/{len(tickers)}", flush=True)
 
+    if is_live_session():
+        print("market open: scoring the last completed session", flush=True)
     print(f"usable series: {len(frames)}  (skipped {len(failed)})", flush=True)
 
     signals = []
