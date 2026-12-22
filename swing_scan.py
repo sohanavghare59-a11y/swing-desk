@@ -160,6 +160,7 @@ def detect(df, meta):
     ret5 = (c / float(df["Close"].iloc[-6]) - 1) * 100 if len(df) > 6 else 0.0
     ret20 = (c / float(df["Close"].iloc[-21]) - 1) * 100 if len(df) > 21 else 0.0
     pos_in_range = (c - lo20_prior) / (hi20_prior - lo20_prior) if hi20_prior > lo20_prior else 0.5
+    day_chg = (c / float(prev["Close"]) - 1) * 100 if float(prev["Close"]) else 0.0
     rsi_v = float(last["rsi"])
     hist = float(last["macd_hist"])
     hist_prev = float(prev["macd_hist"])
@@ -251,6 +252,7 @@ def detect(df, meta):
         "turnover_cr": round(float(last["turnover_cr"]), 1),
         "from_high": round(from_hi, 1),
         "ret5": round(ret5, 1),
+        "day_chg": round(day_chg, 2),
         "ret20": round(ret20, 1),
         "sma20": round(sma20, 1),
         "sma50": round(sma50, 1),
@@ -326,7 +328,7 @@ def main():
     print(f"Nifty {args.universe}: {len(uni)} symbols", flush=True)
 
     tickers = [u["symbol"] + ".NS" for u in uni]
-    frames, failed = {}, []
+    frames, failed, live_info = {}, [], {}
     for i in range(0, len(tickers), CHUNK):
         batch = tickers[i:i + CHUNK]
         try:
@@ -340,12 +342,18 @@ def main():
             try:
                 sub = raw[t].copy() if isinstance(raw.columns, pd.MultiIndex) else raw.copy()
                 sub = sub.dropna(subset=["Close"])
-                # a live session gives a half-formed candle: score the last closed one
-                if (not args.include_live and is_live_session()
-                        and len(sub) and sub.index[-1].date() == datetime.now(IST).date()):
+                # the newest bar may be today's half-formed candle: keep it for the
+                # current price, but never score it
+                live = None
+                if len(sub) and sub.index[-1].date() == datetime.now(IST).date():
+                    live = {"price": float(sub["Close"].iloc[-1]),
+                            "prev": float(sub["Close"].iloc[-2]) if len(sub) > 1 else None,
+                            "date": str(sub.index[-1])[:10]}
+                if (not args.include_live and is_live_session() and live):
                     sub = sub.iloc[:-1]
                 if len(sub) >= MIN_HISTORY:
                     frames[t] = enrich(sub)
+                    live_info[t] = live
                 else:
                     failed.append(t)
             except Exception:
@@ -362,6 +370,20 @@ def main():
         try:
             sig = detect(df, meta_by_t[t])
             if sig and sig["score"] >= args.min_score:
+                lv = live_info.get(t)
+                today = str(datetime.now(IST).date())
+                if lv:
+                    sig["price"] = round(lv["price"], 2)
+                    sig["price_date"] = lv["date"]
+                    sig["price_live"] = bool(is_live_session() and lv["date"] == today)
+                    sig["chg_pct"] = (round((lv["price"] / lv["prev"] - 1) * 100, 2)
+                                      if lv.get("prev") else sig["day_chg"])
+                else:
+                    sig["price"] = sig["close"]
+                    sig["price_date"] = None
+                    sig["price_live"] = False
+                    sig["chg_pct"] = sig["day_chg"]
+                sig["vs_entry"] = round((sig["price"] / sig["entry"] - 1) * 100, 2)
                 signals.append(sig)
         except Exception as e:
             print(f"  {t}: {e}")
@@ -377,6 +399,11 @@ def main():
         "universe_size": len(uni),
         "scanned": len(frames),
         "context": ctx,
+        "prices": {
+            "asof": max((s["price_date"] for s in signals if s.get("price_date")), default=None),
+            "live": any(s.get("price_live") for s in signals),
+            "stamp": datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST"),
+        },
         "signals": signals,
     }
 
