@@ -1,6 +1,7 @@
 name: refresh-swing-scan
 on:
   schedule:
+    - cron: "0 4-10 * * 1-5"
     - cron: "30 10 * * 1-5"
   workflow_dispatch:
 permissions:
@@ -15,11 +16,11 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python swing_scan.py --universe 500 --out public/index.html
+      - run: python swing_scan.py --universe 500 --period 1y --out public/index.html
       - run: |
           git config user.name  "swing-desk-bot"
           git config user.email "actions@users.noreply.github.com"
           git add public/index.html
           git diff --staged --quiet && echo "no change" && exit 0
-          git commit -m "scan: $(date -u +%Y-%m-%d)"
+          git commit -m "scan: $(TZ=Asia/Kolkata date +'%Y-%m-%d %H:%M IST')"
           git push
